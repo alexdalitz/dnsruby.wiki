@@ -4,96 +4,96 @@ In this post, I’d like to look at how to use dnsruby to accomplish some common
 Getting started
 To follow these examples, you’ll need to install dnsruby :
 ```
-    $ gem install dnsruby
+$ gem install dnsruby
 ```
 I’ll run these examples in Ruby’s interactive shell :
 ```
-    $ irb
+$ irb
 ```
 First, I need to include Dnsruby :
 ```
-    require 'rubygems'
-    require 'dnsruby'
-    include Dnsruby
+require 'rubygems'
+require 'dnsruby'
+include Dnsruby
 ```
 Now I’ll load the system’s default resolvers :
 ```
-    res = Resolver.new
+res = Resolver.new
 ```
 And display them :
 ```ruby
-    res.single_resolvers.each {|s| print "Server address : #{s.server}\n"}
-    # Outputs:
-    # Server address : 192.168.1.1
-    # Server address : 192.168.2.2
+res.single_resolvers.each {|s| print "Server address : #{s.server}\n"}
+# Outputs:
+# Server address : 192.168.1.1
+# Server address : 192.168.2.2
 ```
 Now I’ll use them to run a couple of queries :
 ```ruby
-    ret = res.query("example.com") # Defaults to A record
-    print ret.answer
-    # prints: example.com.	172789	IN	A	208.77.188.166=> nil
-    res.query("example.com", "MX") # Query the MX record
+ret = res.query("example.com") # Defaults to A record
+print ret.answer
+# prints: example.com.	172789	IN	A	208.77.188.166=> nil
+res.query("example.com", "MX") # Query the MX record
 ```
 This time, I’ll use some defined nameservers :
 ```ruby
-    res = Resolver.new({:nameserver => ["ns1.nic.uk",
-            "ns1.nic.uk"]})
+res = Resolver.new({:nameserver => ["ns1.nic.uk", "ns1.nic.uk"]})
 ```
 Asynchronous Queries
 To run an asynchronous query, I’ll define a Queue to hold the results, and then prepare the query. This time, I’ll construct a Message to hold the query data, and set the RD (recursion desired) bit on the header to 0 :
 ```ruby
-    queue = Queue.new
-    m = Message.new("co.uk", Types.NS)
-    m.header.rd = false
-    message_id = res.send_async(m, queue, 1)
+queue = Queue.new
+m = Message.new("co.uk", Types.NS)
+m.header.rd = false
+message_id = res.send_async(m, queue, 1)
 ```
 Now my code can get on with other tasks, until I’m ready to get the response. Queue#pop is a blocking call, but you can check if it is empty using Queue#empty?.
 ```ruby
-    id, reply, error = queue.pop # id == message_id
+id, reply, error = queue.pop # id == message_id
 ```
 The [id, reply, error] tuple is popped off the queue. The id identifies which query the response is for (it should match the id returned by the send_async call), reply holds the best response that was received, and any errors will be held in error (which should be nil in this example).
 Message Options
 Now I’ll ask for a Message to be sent without checking (or the response being stored in) the cache. I’ll also make sure that no DNSSEC validation is performed on the response :
 ```ruby
-    m.do_caching = false
-    m.do_validation = false
-    res.send_message(m)
+m.do_caching = false
+m.do_validation = false
+res.send_message(m)
 ```
 I can ask for a Message to be sent without any pre- or post-processing. No EDNS headers are applied, the header flags are not adjusted, and no caching or validation is performed. This method is most useful for tools authors :
 ```ruby
-    res.send_plain_message(Message.new("nic.uk"))
-```TSIG and Dynamic Updates
+res.send_plain_message(Message.new("nic.uk"))
+```
+TSIG and Dynamic Updates
 I can also use TSIG signatures to communicate securely with a resolver. In this example, I’ll use TSIG to sign a dynamic update. First, I’ll have to define the server to use, and the TSIG key to speak to it with :
 ```ruby
-    res = Dnsruby::Resolver.new("ns0.validation-test-servers.nominet.org.uk")
-    res.dnssec = false
-    tsig = Dnsruby::RR.create({
-            :name        => "rubytsig",
-            :type        => "TSIG",
-             :key         => "8n6gugn4aJ7MazyNlMccGKH1WxD2B3UvN/O/RA6iBupO2/03u9CTa3Ewz3gBWTSBCH3crY4Kk+tigNdeJBAvrw==",
-          })
+res = Dnsruby::Resolver.new("ns0.validation-test-servers.nominet.org.uk")
+res.dnssec = false
+tsig = Dnsruby::RR.create({
+        :name        => "rubytsig",
+        :type        => "TSIG",
+         :key         => "8n6gugn4aJ7MazyNlMccGKH1WxD2B3UvN/O/RA6iBupO2/03u9CTa3Ewz3gBWTSBCH3crY4Kk+tigNdeJBAvrw==",
+      })
 ```
 Now I’ll create the dynamic update packet :
 ```ruby
-    update = Dnsruby::Update.new("validation-test-servers.nominet.org.uk")
-    # ... add stuff to the update
-    update.absent("notthere.update.validation-test-servers.nominet.org.uk", 'TXT')
+update = Dnsruby::Update.new("validation-test-servers.nominet.org.uk")
+# ... add stuff to the update
+update.absent("notthere.update.validation-test-servers.nominet.org.uk", 'TXT')
 ```
 And apply the TSIG signature and send the message :
 ```ruby
-    tsig.apply(update)
-    response = res.send_message(update)
-    print "TSIG response was verified? : #{response.verified?}\n"
+tsig.apply(update)
+response = res.send_message(update)
+print "TSIG response was verified? : #{response.verified?}\n"
 ```
 I could also have configured the Resolver to sign *all* packets with TSIG :
 ```ruby
-    res.tsig=tsig.name, tsig.key
+res.tsig=tsig.name, tsig.key
 ```
 Recursive Queries
 In addition to defining nameservers to do recursive queries on my behalf, I can also get Dnsruby to query recursively from the root. A static cache is built up, so the more client queries that are run, the less packets need be sent per client query.
 ```ruby
-    rec = Recursor.new
-    ret = rec.query("uk-dnssec.nic.uk", "NS")
+rec = Recursor.new
+ret = rec.query("uk-dnssec.nic.uk", "NS")
 ```
 In my next article, I’ll look at how use Dnsruby with DNSSEC.
 
@@ -124,22 +124,22 @@ Configuring Trust Anchors
 To configure a trust anchor (in this case for the uk-dnssec.nic.uk DNSSEC test zone) :
 
 ```ruby
-    trusted_key = Dnsruby::RR.create({:name => "uk-dnssec.nic.uk.",
-        :type => Dnsruby::Types.DNSKEY,
-        :flags => 257,
-        :protocol => 3,
-        :algorithm => 5,
-        :key=> "AQPJO6LjrCHhzSF9PIVV7YoQ8iE31FXvghx+14E+jsv4uWJR9jLrxMYm sFOGAKWhiis832ISbPTYtF8sxbNVEotgf9eePruAFPIg6ZixG4yMO9XG LXmcKTQ/cVudqkU00V7M0cUzsYrhc4gPH/NKfQJBC5dbBkbIXJkksPLv Fe8lReKYqocYP6Bng1eBTtkA+N+6mSXzCwSApbNysFnm6yfQwtKlr75p m+pd0/Um+uBkR4nJQGYNt0mPuw4QVBu1TfF5mQYIFoDYASLiDQpvNRN3 US0U5DEG9mARulKSSw448urHvOBwT9Gx5qF2NE4H9ySjOdftjpj62kjb Lmc8/v+z"
-      })
-    Dnsruby::Dnssec.add_trust_anchor(trusted_key)
+trusted_key = Dnsruby::RR.create({:name => "uk-dnssec.nic.uk.",
+    :type => Dnsruby::Types.DNSKEY,
+    :flags => 257,
+    :protocol => 3,
+    :algorithm => 5,
+    :key=> "AQPJO6LjrCHhzSF9PIVV7YoQ8iE31FXvghx+14E+jsv4uWJR9jLrxMYm sFOGAKWhiis832ISbPTYtF8sxbNVEotgf9eePruAFPIg6ZixG4yMO9XG LXmcKTQ/cVudqkU00V7M0cUzsYrhc4gPH/NKfQJBC5dbBkbIXJkksPLv Fe8lReKYqocYP6Bng1eBTtkA+N+6mSXzCwSApbNysFnm6yfQwtKlr75p m+pd0/Um+uBkR4nJQGYNt0mPuw4QVBu1TfF5mQYIFoDYASLiDQpvNRN3 US0U5DEG9mARulKSSw448urHvOBwT9Gx5qF2NE4H9ySjOdftjpj62kjb Lmc8/v+z"
+  })
+Dnsruby::Dnssec.add_trust_anchor(trusted_key)
 ```
 Dnsruby will now attempt to validate any responses from the uk-dnssec.nic.uk zone (or its children).
 
 To configure dnsruby to use ISC’s DLV repository, you must first obtain the key (from here). You can then configure dnsruby :
 
 ```ruby
-    dlv_key = RR.create("DLV_KEY_STRING_FROM_ISC")
-    Dnssec.add_dlv_key(dlv_key)
+dlv_key = RR.create("DLV_KEY_STRING_FROM_ISC")
+Dnssec.add_dlv_key(dlv_key)
 ```
 This method queries the DLV registry to get the ZSK (zone signing key) from the above KSK (key signing key). Dnsruby will now attempt to validate all responses against the DLV repository, if it can’t validate from any trust anchors.
 
@@ -148,17 +148,17 @@ Configuring Validation Policy
 It is possible to configure the validation policy to vary the precedence of search order – from the root only, or local anchors only, or either first. Separate key caches are maintained by each validator, making it possible to configure them dynamically. DLV validation is only performed once the DLV key has been added. Here is an example of changing the validation policy :
 
 ```ruby
-    Dnsruby::Dnssec.validation_policy = Dnsruby::Dnssec::ValidationPolicy::ROOT_THEN_LOCAL_ANCHORS
+Dnsruby::Dnssec.validation_policy = Dnsruby::Dnssec::ValidationPolicy::ROOT_THEN_LOCAL_ANCHORS
 ```
 It is possible to clear all trusted keys (which will also stop DLV validation) by calling :
 
 ```ruby
-    Dnsruby::Dnssec.clear_trusted_keys()
+Dnsruby::Dnssec.clear_trusted_keys()
 ```
 You can remove just the trust anchors (leaving DLV keys and validation from the root, and all keys generated from them), and the keys generated from them, by calling :
 
 ```ruby
-    Dnsruby::Dnssec.clear_trust_anchors()
+Dnsruby::Dnssec.clear_trust_anchors()
 ```
 
 Configuring Validation Resolver
@@ -170,7 +170,7 @@ It’s possible to configure dnsruby to use different methods for performing the
 To ask dnsruby to use query a recursive nameserver, call :
 
 ```ruby
-    Dnsruby::Dnssec.do_validation_with_recursor = false
+Dnsruby::Dnssec.do_validation_with_recursor = false
 ```
 Dnsruby will now use the system default configured nameservers for validation.
 
@@ -189,7 +189,7 @@ For example, a query may have a Resolver#query_timeout of 5 seconds. As long as 
 It is possible to disable validation on a Message basis. Simply set :
 
 ```ruby
-  msg.do_validation = false
+msg.do_validation = false
 ```
 before sending the Message – dnsruby will not validate the response to that query.
 
@@ -200,9 +200,9 @@ Messages can have one of four security levels (defined in Dnsruby::Message::Secu
 To check the security level of a Message, use Message#security_level :
 
 ```ruby
-    if (msg.security_level == Dnsruby::Message::SecurityLevel::SECURE)
-        print "Response was validated OK\n"
-    end
+if (msg.security_level == Dnsruby::Message::SecurityLevel::SECURE)
+    print "Response was validated OK\n"
+end
 ```
 Examples of Use
 
@@ -211,5 +211,3 @@ DNSSEC examples can be found in the EXAMPLES file in the dnsruby distribution.
 Limitations
 
 Dnsruby does not yet perform NSEC3 validation (although NSEC3/NSEC3PARAM records can be read from the wire, or presentation format). This will be added to a future release.
-
-
