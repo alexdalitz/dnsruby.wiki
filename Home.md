@@ -23,14 +23,15 @@ Now I’ll load the system’s default resolvers :
 And display them :
 ```ruby
     res.single_resolvers.each {|s| print "Server address : #{s.server}\n"}
-    Server address : 192.168.1.1
-    Server address : 192.168.2.2
+    # Outputs:
+    # Server address : 192.168.1.1
+    # Server address : 192.168.2.2
 ```
 Now I’ll use them to run a couple of queries :
 ```ruby
     ret = res.query("example.com") # Defaults to A record
     print ret.answer
-    example.com.	172789	IN	A	208.77.188.166=> nil
+    # prints: example.com.	172789	IN	A	208.77.188.166=> nil
     res.query("example.com", "MX") # Query the MX record
 ```
 This time, I’ll use some defined nameservers :
