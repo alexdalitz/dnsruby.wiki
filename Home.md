@@ -3,9 +3,9 @@ Welcome to the dnsruby wiki! This page contains old blog articles which were ori
 In this post, I’d like to look at how to use dnsruby to accomplish some common tasks.
 Getting started
 To follow these examples, you’ll need to install dnsruby :
-$ gem install dnsruby
+    $ gem install dnsruby
 I’ll run these examples in Ruby’s interactive shell :
-$ irb
+    $ irb
 First, I need to include Dnsruby :
 >> require 'rubygems'
 >> require 'dnsruby'
