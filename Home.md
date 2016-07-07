@@ -1,4 +1,4 @@
-Welcome to the dnsruby wiki! This page contains old blog articles which were originally hosted by Nominet UK, which help get you started with dnsruby. Apologies for the formatting...
+Welcome to the dnsruby wiki! This page contains old blog articles which were originally hosted by Nominet UK, which help get you started with dnsruby.
 
 In this post, I’d like to look at how to use dnsruby to accomplish some common tasks.
 
@@ -63,7 +63,7 @@ m.header.rd = false
 message_id = res.send_async(m, queue, 1)
 ```
 
-Now my code can get on with other tasks, until I’m ready to get the response. Queue#pop is a blocking call, but you can check if it is empty using Queue#empty?.
+Now my code can get on with other tasks, until I’m ready to get the response. `Queue#pop` is a blocking call, but you can check if it is empty using `Queue#empty?`.
 
 ```ruby
 id, reply, error = queue.pop # id == message_id
@@ -120,7 +120,7 @@ print "TSIG response was verified? : #{response.verified?}\n"
 I could also have configured the Resolver to sign *all* packets with TSIG :
 
 ```ruby
-res.tsig=tsig.name, tsig.key
+res.tsig = tsig.name, tsig.key
 ```
 
 ### Recursive Queries
@@ -144,17 +144,17 @@ Dnsruby has DNSSEC support switched on by default. This means it will attempt to
 
 DNSSEC works by following a chain of trust from parent zone to child zone. This chain of trust must start somewhere – the “trust anchor”. In a world with a signed root, the root would be the anchor. Delegations to children zones would be signed, all the way down to the domain that is being queried. The querier can then be sure that the signed response is genuine.
 
-Unfortunately, the root is not yet signed – we have many “islands of security”. Each island is signed, but has no chain to it from the root. It is possible to configure dnsruby with the keys for these zones using Dnsruby::Dnssec#add_trust_anchor() – it’s also possible to define an expiration time for each anchor. Dnsruby will then follow the chain of trust from the anchor down to the queried domain in the signed zone.
+Unfortunately, the root is not yet signed – we have many “islands of security”. Each island is signed, but has no chain to it from the root. It is possible to configure dnsruby with the keys for these zones using `Dnsruby::Dnssec#add_trust_anchor()` – it’s also possible to define an expiration time for each anchor. Dnsruby will then follow the chain of trust from the anchor down to the queried domain in the signed zone.
 
 Managing these trust anchors quickly becomes a headache. You need to have secure means of obtaining and verifying them, and rolling over to new keys as time goes on. Fortunately, there are two mechanisms to help with this : IANA’s TAR and ISC’s DLV repository.
 
-IANA (who manage the root zone) have created a Trust Anchor Repository (ITAR) which can be used until the root is signed. This holds delegation records for the DNSSEC-signed TLDs. It is possible to download this repository and configure dnsruby with the anchors. A method to do this is defined in Dnsruby::Dnssec#load_itar, but it is not currently secure. If you need to use the ITAR securely, you are currently advised to add the trust anchors from the ITAR directly into dnsruby. A secure method will be provided in future releases.
+IANA (who manage the root zone) have created a Trust Anchor Repository (ITAR) which can be used until the root is signed. This holds delegation records for the DNSSEC-signed TLDs. It is possible to download this repository and configure dnsruby with the anchors. A method to do this is defined in `Dnsruby::Dnssec#load_itar`, but it is not currently secure. If you need to use the ITAR securely, you are currently advised to add the trust anchors from the ITAR directly into dnsruby. A secure method will be provided in future releases.
 
 ### DLV
 
-Even if the root was signed, there will still be some domains in unsigned zones, which wish to benefit from DNSSEC security. For example, signed-zone.unsigned-zone.example.org – there can be no chain of trust from the root to signed-zone. A solution exists for signed-zone : DNSSEC Lookaside Validation (DLV). Here, a DLV repository holds secure delegation records for zones like signed-zone. Instead of following the chain of trust from the root, a validator follows the chain of trust from the closest parent zone known to the DLV repository. Of course, this method involves more validation queries for each application query.
+Even if the root was signed, there will still be some domains in unsigned zones, which wish to benefit from DNSSEC security. For example, `signed-zone.unsigned-zone.example.org` – there can be no chain of trust from the root to signed-zone. A solution exists for signed-zone : DNSSEC Lookaside Validation (DLV). Here, a DLV repository holds secure delegation records for zones like signed-zone. Instead of following the chain of trust from the root, a validator follows the chain of trust from the closest parent zone known to the DLV repository. Of course, this method involves more validation queries for each application query.
 
-As an example, considering querying for random.example.com – first, the query itself must be made. Then, if unsuccessful, a DLV query for random.example.com.dlv.isc.org must be made, followed by a query for example.com.dlv.isc.org, followed by a query for com.dlv.isc.org. If none of these succeed, then the message cannot be validated. Imagine that a response was received for the com.dlv.isc.org zone : then, the chain of trust could be followed through example.com down to random.example.com. Keys discovered from the DLV repository are cached.
+As an example, considering querying for random.example.com – first, the query itself must be made. Then, if unsuccessful, a DLV query for `random.example.com.dlv.isc.org` must be made, followed by a query for `example.com.dlv.isc.org`, followed by a query for `com.dlv.isc.org`. If none of these succeed, then the message cannot be validated. Imagine that a response was received for the `com.dlv.isc.org` zone : then, the chain of trust could be followed through `example.com` down to `random.example.com`. Keys discovered from the DLV repository are cached.
 
 ### Configuring Trust Anchors
 
@@ -171,7 +171,7 @@ trusted_key = Dnsruby::RR.create({:name => "uk-dnssec.nic.uk.",
 Dnsruby::Dnssec.add_trust_anchor(trusted_key)
 ```
 
-Dnsruby will now attempt to validate any responses from the uk-dnssec.nic.uk zone (or its children).
+Dnsruby will now attempt to validate any responses from the `uk-dnssec.nic.uk` zone (or its children).
 
 To configure dnsruby to use ISC’s DLV repository, you must first obtain the key (from here). You can then configure dnsruby :
 
@@ -238,7 +238,7 @@ before sending the Message – dnsruby will not validate the response to that qu
 
 ### Message Security Levels
 
-Messages can have one of four security levels (defined in Dnsruby::Message::SecurityLevel) : BOGUS, UNCHECKED, INSECURE and SECURE. Dnsruby will only raise an error if it detects that a response is BOGUS – this means that the message does not contain the correct set of signatures. INSECURE means that the response has been verified to have come from a non-secured zone. SECURE means that the chain of trust has been correctly followed from a configured trust anchor to the response, and that all signatures check OK. Note that an NXDOMAIN response can still be SECURE – this means that the NSEC(3) records have been verified to prove non-existence.
+Messages can have one of four security levels (defined in `Dnsruby::Message::SecurityLevel`) : `BOGUS`, `UNCHECKED`, `INSECURE` and `SECURE`. Dnsruby will only raise an error if it detects that a response is `BOGUS` – this means that the message does not contain the correct set of signatures. `INSECURE` means that the response has been verified to have come from a non-secured zone. `SECURE` means that the chain of trust has been correctly followed from a configured trust anchor to the response, and that all signatures check OK. Note that an NXDOMAIN response can still be `SECURE` – this means that the NSEC(3) records have been verified to prove non-existence.
 
 To check the security level of a Message, use Message#security_level :
 
