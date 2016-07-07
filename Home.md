@@ -49,7 +49,7 @@ res.query("example.com", "MX") # Query the MX record
 This time, I’ll use some defined nameservers :
 
 ```ruby
-res = Resolver.new({:nameserver => ["ns1.nic.uk", "ns1.nic.uk"]})
+res = Resolver.new({:nameserver => ["ns1.nic.uk", "ns2.nic.uk"]})
 ```
 
 ### Asynchronous Queries
