@@ -240,7 +240,7 @@ before sending the Message – dnsruby will not validate the response to that qu
 
 Messages can have one of four security levels (defined in `Dnsruby::Message::SecurityLevel`) : `BOGUS`, `UNCHECKED`, `INSECURE` and `SECURE`. Dnsruby will only raise an error if it detects that a response is `BOGUS` – this means that the message does not contain the correct set of signatures. `INSECURE` means that the response has been verified to have come from a non-secured zone. `SECURE` means that the chain of trust has been correctly followed from a configured trust anchor to the response, and that all signatures check OK. Note that an NXDOMAIN response can still be `SECURE` – this means that the NSEC(3) records have been verified to prove non-existence.
 
-To check the security level of a Message, use Message#security_level :
+To check the security level of a Message, use `Message#security_level` :
 
 ```ruby
 if (msg.security_level == Dnsruby::Message::SecurityLevel::SECURE)
