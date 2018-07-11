@@ -1,3 +1,5 @@
+<img src="http://caerkettontech.com/dnsruby/DNSRuby-colour-mid.png" width="200" height="200" />
+
 Welcome to the dnsruby wiki! This page contains old blog articles which were originally hosted by Nominet UK, which help get you started with dnsruby.
 
 In this post, I’d like to look at how to use dnsruby to accomplish some common tasks.
